@@ -1,7 +1,5 @@
 import java.io.*;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.nio.file.*;
 import java.util.ArrayList;
 import java.util.Scanner;
 
@@ -9,81 +7,57 @@ import static java.nio.file.StandardOpenOption.CREATE;
 
 public class ProductWriter {
     public static void main(String[] args) {
+        ArrayList<Product> products = new ArrayList<>();
+        Scanner in = new Scanner(System.in);
 
-//        a.	ID (a String as before in Person)
-//        b.	Name (a String)
-//        c.	Description (a String a short sentence)
-//        d.	Cost (This is currency so it will be a Java double)
+        // Ask user what format to save in
+        String typeChoice = SafeInput.getChoice(in,
+                "Choose file type to save (CSV/JSON/XML): ",
+                new String[]{"CSV", "JSON", "XML"});
 
-        ArrayList<String> products = new ArrayList<>();
+        // Pick correct extension
+        String extension = switch (typeChoice.toUpperCase()) {
+            case "CSV" -> ".csv";
+            case "JSON" -> ".json";
+            case "XML" -> ".xml";
+            default -> ".txt";
+        };
 
         File workingDirectory = new File(System.getProperty("user.dir"));
-        Path file = Paths.get(workingDirectory.getPath() + "\\src\\ProductTestData.txt");
-
-        Scanner in = new Scanner(System.in);
+        Path file = Paths.get(workingDirectory.getPath() + "\\src\\ProductData" + extension);
 
         boolean done = false;
 
-        String productRec = "";
-        String ID = "";
-        String Name = "";
-        String Description = "";
-        Double Cost = 0.0;
-
         do {
+            String ID = SafeInput.getNonZeroLenString(in,"Enter the ID [6 digits]: ");
+            String name = SafeInput.getNonZeroLenString(in,"Enter the product name: ");
+            String description = SafeInput.getNonZeroLenString(in,"Enter the description: ");
+            double cost = SafeInput.getDouble(in,"Enter the cost: ");
 
-            ID = SafeInput.getNonZeroLenString(in,"enter the ID [6 digits]: ");
-            Name = SafeInput.getNonZeroLenString(in,"enter the product name: ");
-            Description = SafeInput.getNonZeroLenString(in,"enter the description: ");
+            // Create Product object and add to ArrayList
+            products.add(new Product(name, description, ID, cost));
 
-            Cost = SafeInput.getDouble(in, "enter the cost: ");
+            done = SafeInput.getYNConfirm(in, "Are you done? [Y/N]: ");
+        } while(!done);
 
-            productRec = ID + ", " + Name + ", "+ Description + ", "+Cost  ;
-
-            products.add(productRec);
-
-
-            done = SafeInput.getYNConfirm(in, "are you done? [Y/N]: ");
-
-
-
-
-        }while(!done);
-        for( String p: products)
-            System.out.println(p);
-
-        try
-        {
-            // Typical java pattern of inherited classes
-            // we wrap a BufferedWriter around a lower level BufferedOutputStream
-            OutputStream out =
-                    new BufferedOutputStream(Files.newOutputStream(file, CREATE));
-            BufferedWriter writer =
-                    new BufferedWriter(new OutputStreamWriter(out));
-
-            // Finally can write the file LOL!
-
-            for(String rec : products)
-            {
-                writer.write(rec, 0, rec.length());  // stupid syntax for write rec
-                // 0 is where to start (1st char) the write
-                // rec. length() is how many chars to write (all)
-                writer.newLine();  // adds the new line
-
-            }
-            writer.close(); // must close the file to seal it and flush buffer
-            System.out.println("Data file written!");
+        // Print all objects in console (just to verify)
+        for (Product p : products) {
+            System.out.println(p.toCSV());
         }
-        catch (IOException e)
-        {
+
+        // Write to chosen file type
+        try (BufferedWriter writer = Files.newBufferedWriter(file, CREATE)) {
+            for (Product p : products) {
+                switch (typeChoice.toUpperCase()) {
+                    case "CSV" -> writer.write(p.toCSV());
+                    case "JSON" -> writer.write(p.toJSON());
+                    case "XML" -> writer.write(p.toXML());
+                }
+                writer.newLine();
+            }
+            System.out.println("Data file written to: " + file.toString());
+        } catch (IOException e) {
             e.printStackTrace();
         }
-
-
-
-
-
-
-
     }
 }

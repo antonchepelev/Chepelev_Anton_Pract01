@@ -1,7 +1,5 @@
 import java.io.*;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.nio.file.*;
 import java.util.ArrayList;
 import java.util.Scanner;
 
@@ -9,92 +7,53 @@ import static java.nio.file.StandardOpenOption.CREATE;
 
 public class PersonGenerator {
     public static void main(String[] args) {
-
-        ArrayList<String> folks = new ArrayList<>();
+        ArrayList<Person> folks = new ArrayList<>();
         Scanner in = new Scanner(System.in);
 
+        // Ask what format we’ll save in
+        String typeChoice = SafeInput.getChoice(in,
+                "Choose file type to save (CSV/JSON/XML): ",
+                new String[]{"CSV", "JSON", "XML"});
+
+        // Pick correct file extension
+        String extension = switch (typeChoice.toUpperCase()) {
+            case "CSV" -> ".csv";
+            case "JSON" -> ".json";
+            case "XML" -> ".xml";
+            default -> ".txt"; // fallback
+        };
+
         File workingDirectory = new File(System.getProperty("user.dir"));
-        Path file = Paths.get(workingDirectory.getPath() + "\\src\\personData.txt");
+        Path file = Paths.get(workingDirectory.getPath() + "\\src\\personData" + extension);
 
         boolean done = false;
-//        a.	ID (a String)
-//        b.	FirstName
-//        c.	LastName
-//        d.	Title (a string like Mr., Mrs., Ms., Dr., etc.)
-//        e.	YearOfBirth (an int)
-
-        String personRec = "";
-
-        String ID = "";
-
-        String firstName = "";
-
-        String lastName = "";
-
-        String title = "";
-
-        int YOB = 0;
-
 
         do {
+            String ID = SafeInput.getNonZeroLenString(in,"Enter the ID [6 digits]: ");
+            String firstName = SafeInput.getNonZeroLenString(in,"Enter the first name: ");
+            String lastName = SafeInput.getNonZeroLenString(in,"Enter the last name: ");
+            String title = SafeInput.getNonZeroLenString(in,"Enter the title [Mr., Mrs., Ms., Dr., etc.]: ");
+            int YOB = SafeInput.getRangedInt(in, "Enter the year of birth: ",1940, 2010);
 
-            ID = SafeInput.getNonZeroLenString(in,"enter the ID [6 digits]: ");
-            firstName = SafeInput.getNonZeroLenString(in,"enter the first name: ");
-            lastName = SafeInput.getNonZeroLenString(in,"enter the last name: ");
-            title = SafeInput.getNonZeroLenString(in,"enter the title [like Mr., Mrs., Ms., Dr., etc.]: ");
-            YOB = SafeInput.getRangedInt(in, "enter the year of birth: ",1000, 9999);
+            // Create a Person object and add to ArrayList
+            folks.add(new Person(firstName, lastName, ID, title, YOB));
 
-            personRec = ID + ", " + firstName + ", "+ lastName + ", "+title + ", "+ YOB ;
+            done = SafeInput.getYNConfirm(in, "Are you done? [Y/N]: ");
+        } while(!done);
 
-            folks.add(personRec);
-
-
-            done = SafeInput.getYNConfirm(in, "are you done? [Y/N]: ");
-
-
-        }
-
-        while(!done);
-
-
-        for( String p: folks)
-            System.out.println(p);
-
-            try
-            {
-                // Typical java pattern of inherited classes
-                // we wrap a BufferedWriter around a lower level BufferedOutputStream
-                OutputStream out =
-                        new BufferedOutputStream(Files.newOutputStream(file, CREATE));
-                BufferedWriter writer =
-                        new BufferedWriter(new OutputStreamWriter(out));
-
-                // Finally can write the file LOL!
-
-                for(String rec : folks)
-                {
-                    writer.write(rec, 0, rec.length());  // stupid syntax for write rec
-                    // 0 is where to start (1st char) the write
-                    // rec. length() is how many chars to write (all)
-                    writer.newLine();  // adds the new line
-
+        // Save data to chosen format
+        try (BufferedWriter writer = Files.newBufferedWriter(file, CREATE)) {
+            for(Person p : folks) {
+                switch(typeChoice.toUpperCase()) {
+                    case "CSV" -> writer.write(p.toCSV());
+                    case "JSON" -> writer.write(p.toJSON());
+                    case "XML" -> writer.write(p.toXML());
                 }
-                writer.close(); // must close the file to seal it and flush buffer
-                System.out.println("Data file written!");
+                writer.newLine();
             }
-            catch (IOException e)
-            {
-                e.printStackTrace();
-            }
-
+            System.out.println("Data file written to: " + file.toString());
+        } catch(IOException e) {
+            e.printStackTrace();
         }
-
-
-
-
-
-
-
-
-
     }
+}
